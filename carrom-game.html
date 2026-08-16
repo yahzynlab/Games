@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Carrom — Coin Edition</title>
+<style>
+  :root{
+    --wood-dark:#3a2416;
+    --wood-mid:#6b4226;
+    --wood-light:#8a5a34;
+    --brass:#d4af37;
+    --cream:#f3e6cf;
+    --p1:#ff6b6b;
+    --p2:#5ac8fa;
+    --ink:#241408;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;min-height:100vh;
+    background: radial-gradient(circle at 50% -10%, #2b1c12 0%, #140c07 60%, #0a0605 100%);
+    font-family: 'Georgia', 'Palatino Linotype', serif;
+    color:var(--cream);
+    display:flex;
+    justify-content:center;
+    padding:24px 12px 60px;
+  }
+  .app{
+    width:100%;
+    max-width:1180px;
+    display:grid;
+    grid-template-columns: 220px minmax(320px,760px) 220px;
+    gap:18px;
+    align-items:start;
+  }
+  @media (max-width: 980px){
+    .app{grid-template-columns: 1fr; }
+    .side{order:3;}
+  }
+  h1.title{
+    grid-column:1/-1;
+    text-align:center;
+    font-family:'Palatino Linotype', 'Book Antiqua', serif;
+    letter-spacing:3px;
+    font-size:2.1rem;
+    margin:4px 0 2px;
+    background:linear-gradient(180deg,#ffe9a8,var(--brass) 60%,#a97e1e);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-shadow:0 2px 0 rgba(0,0,0,0.3);
+  }
+  .subtitle{
+    grid-column:1/-1;
+    text-align:center;
+    font-size:0.8rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:#c9b28a;
+    margin-bottom:10px;
+    opacity:0.85;
+  }
+  .panel{
+    background:linear-gradient(160deg,#241407,#160c05);
+    border:1px solid rgba(212,175,55,0.25);
+    border-radius:14px;
+    padding:14px;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 8px 20px rgba(0,0,0,0.4);
+  }
+  .scorecard{
+    margin-bottom:14px;
+    border-radius:12px;
+    padding:12px;
+    position:relative;
+    transition:all .25s ease;
+    border:1px solid rgba(255,255,255,0.08);
+  }
+  .scorecard.active{
+    box-shadow:0 0 0 2px var(--accent), 0 0 18px var(--accent);
+    transform:translateY(-2px);
+  }
+  .scorecard .name{
+    font-weight:bold;
+    font-size:1rem;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    letter-spacing:1px;
+  }
+  .dot{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:0 0 6px currentColor;}
+  .scorecard .score{
+    font-size:1.9rem;
+    font-weight:bold;
+    margin:4px 0 2px;
+    font-family:'Trebuchet MS',sans-serif;
+  }
+  .scorecard .queen-count{
+    font-size:0.75rem;
+    color:#e8d18f;
+    opacity:0.9;
+  }
+  .turn-flag{
+    position:absolute;top:8px;right:10px;
+    font-size:0.62rem;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:#111;
+    background:var(--brass);
+    padding:2px 6px;
+    border-radius:6px;
+    opacity:0;
+    transition:opacity .2s;
+  }
+  .scorecard.active .turn-flag{opacity:1;}
+
+  .legend{font-size:0.78rem;}
+  .legend h3, .instructions h3{
+    margin:0 0 8px;
+    font-size:0.75rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--brass);
+    border-bottom:1px solid rgba(212,175,55,0.25);
+    padding-bottom:6px;
+  }
+  .legend-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:4px 0;
+    border-bottom:1px dashed rgba(255,255,255,0.06);
+  }
+  .legend-row .coin-sw{
+    width:16px;height:16px;border-radius:50%;
+    margin-right:8px;
+    box-shadow:0 0 4px rgba(0,0,0,0.6), inset 0 0 3px rgba(255,255,255,0.4);
+    flex-shrink:0;
+  }
+  .legend-left{display:flex;align-items:center;gap:2px;}
+  .legend-remain{opacity:0.65;font-size:0.68rem;min-width:38px;text-align:right;}
+  .legend-val{font-weight:bold;color:#ffe9a8;min-width:46px;text-align:right;}
+
+  .instructions{font-size:0.76rem;line-height:1.5;color:#d9c6a3;margin-top:14px;}
+  .instructions li{margin-bottom:5px;}
+
+  .board-wrap{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+  }
+  .board-frame{
+    position:relative;
+    width:100%;
+    max-width:680px;
+    border-radius:16px;
+    padding:14px;
+    background:
+      linear-gradient(135deg,#5a381e,#2c1a0d 70%);
+    border:3px solid #1a0f06;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.55), inset 0 0 30px rgba(0,0,0,0.5);
+  }
+  canvas{
+    display:block;
+    width:100%;
+    height:auto;
+    border-radius:8px;
+    cursor:crosshair;
+    touch-action:none;
+  }
+  .slider-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    width:100%;
+    max-width:680px;
+    font-size:0.75rem;
+    color:#e0cba5;
+    letter-spacing:0.5px;
+  }
+  .slider-row input[type=range]{
+    flex:1;
+    accent-color:var(--brass);
+  }
+  .controls-row{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  button.ctrl{
+    background:linear-gradient(180deg,#e9c874,#b8871f);
+    border:1px solid #5c4108;
+    color:#241408;
+    font-weight:bold;
+    padding:8px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    letter-spacing:0.5px;
+    font-family:inherit;
+    box-shadow:0 3px 0 #5c4108;
+    transition:transform .08s;
+  }
+  button.ctrl:active{transform:translateY(2px);box-shadow:0 1px 0 #5c4108;}
+  button.ctrl.ghost{
+    background:transparent;
+    color:#e9c874;
+    box-shadow:none;
+    border:1px solid rgba(233,200,116,0.5);
+  }
+
+  .toast-layer{
+    position:fixed;
+    top:16px;left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    z-index:50;
+    pointer-events:none;
+    align-items:center;
+  }
+  .toast{
+    min-width:220px;
+    text-align:center;
+    background:linear-gradient(160deg,#2a1908,#180d04);
+    border:1px solid var(--brass);
+    color:#ffe9a8;
+    padding:10px 20px;
+    border-radius:10px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.5), 0 0 14px rgba(212,175,55,0.35);
+    animation: toastIn .25s ease, toastOut .3s ease 1.7s forwards;
+    font-family:'Trebuchet MS',sans-serif;
+  }
+  .toast .t-title{font-weight:bold;font-size:1.05rem;letter-spacing:1px;}
+  .toast .t-sub{font-size:0.72rem;opacity:0.85;margin-top:2px;}
+  .toast.foul{border-color:#ff6b6b;color:#ffd4d4;}
+  @keyframes toastIn{from{opacity:0;transform:translateY(-14px) scale(0.9);}to{opacity:1;transform:translateY(0) scale(1);}}
+  @keyframes toastOut{to{opacity:0;transform:translateY(-10px) scale(0.95);}}
+
+  .winner-overlay{
+    position:fixed;inset:0;
+    background:rgba(5,3,1,0.85);
+    display:none;
+    align-items:center;justify-content:center;
+    z-index:100;
+    flex-direction:column;
+    text-align:center;
+    padding:20px;
+  }
+  .winner-overlay.show{display:flex;}
+  .winner-card{
+    background:linear-gradient(160deg,#241407,#140b04);
+    border:2px solid var(--brass);
+    border-radius:16px;
+    padding:34px 40px;
+    box-shadow:0 0 40px rgba(212,175,55,0.4);
+  }
+  .winner-card h2{
+    margin:0 0 10px;
+    color:#ffe9a8;
+    font-size:2rem;
+    letter-spacing:2px;
+  }
+  .winner-card p{color:#d9c6a3;margin:4px 0 18px;}
+</style>
+</head>
+<body>
+
+<div class="toast-layer" id="toastLayer"></div>
+
+<div class="winner-overlay" id="winnerOverlay">
+  <div class="winner-card">
+    <h2 id="winnerTitle">🏆 Game Over</h2>
+    <p id="winnerSub"></p>
+    <button class="ctrl" onclick="newGame()">Play Again</button>
+  </div>
+</div>
+
+<div class="app">
+  <h1 class="title">Royal Carrom</h1>
+  <div class="subtitle">Coin Value Edition · No Covers · Golden Queen Foul Rule</div>
+
+  <div class="side panel">
+    <div class="scorecard" id="card1" style="--accent:var(--p1)">
+      <div class="turn-flag">Shooting</div>
+      <div class="name"><span class="dot" style="background:var(--p1)"></span>Player 1</div>
+      <div class="score" id="score1">0</div>
+      <div class="queen-count" id="queen1">👑 Queens held: 0</div>
+    </div>
+    <div class="scorecard" id="card2" style="--accent:var(--p2)">
+      <div class="turn-flag">Shooting</div>
+      <div class="name"><span class="dot" style="background:var(--p2)"></span>Player 2</div>
+      <div class="score" id="score2">0</div>
+      <div class="queen-count" id="queen2">👑 Queens held: 0</div>
+    </div>
+
+    <div class="instructions">
+      <h3>How to Play</h3>
+      <ul>
+        <li>Slide <b>Position Striker</b> to line it up.</li>
+        <li>Click/drag <b>on the striker</b> and pull back like a slingshot, then release to shoot.</li>
+        <li>Pocket coins to score. Pocket <b>any</b> coin and it's still your turn!</li>
+        <li>If the striker itself falls into a pocket → <b>Foul</b>. If you're holding a Golden Queen, one is put back!</li>
+        <li>No white/black cover rule — every coin scores on its own.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board-frame">
+      <canvas id="board" width="720" height="720"></canvas>
+    </div>
+    <div class="slider-row">
+      <span>🎯 Position Striker</span>
+      <input type="range" id="posSlider" min="0" max="1000" value="500">
+    </div>
+    <div class="controls-row">
+      <button class="ctrl" onclick="newGame()">🔄 New Game</button>
+      <button class="ctrl ghost" id="turnLabel" disabled>Player 1's Turn — Drag the striker to shoot</button>
+    </div>
+  </div>
+
+  <div class="side panel legend">
+    <h3>Coin Values</h3>
+    <div id="legendBody"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  const SIZE = 720;
+  const MARGIN = 46;
+  const PLAY_LEFT = MARGIN, PLAY_TOP = MARGIN, PLAY_RIGHT = SIZE-MARGIN, PLAY_BOTTOM = SIZE-MARGIN;
+  const CENTER = {x:SIZE/2, y:SIZE/2};
+  const CIRCLE_R = 138;
+  const COIN_R = 10.5;
+  const STRIKER_R = 16;
+  const POCKET_R = 27;
+  const FRICTION = 0.9835;
+  const MAX_DRAG = 130;
+  const MAX_SPEED = 21;
+  const POCKETS = [
+    {x:PLAY_LEFT,y:PLAY_TOP},{x:PLAY_RIGHT,y:PLAY_TOP},
+    {x:PLAY_LEFT,y:PLAY_BOTTOM},{x:PLAY_RIGHT,y:PLAY_BOTTOM}
+  ];
+  const BASE_Y = {1: PLAY_BOTTOM-30, 2: PLAY_TOP+30};
+  const BASE_X_MIN = PLAY_LEFT+70, BASE_X_MAX = PLAY_RIGHT-70;
+
+  const COIN_DEFS = [
+    {key:'white', label:'White',        value:10,   colors:['#ffffff','#c3ccd1'], text:'#546e7a'},
+    {key:'black', label:'Black',        value:20,   colors:['#5a5a5a','#0c0c0c'], text:'#fff'},
+    {key:'red',   label:'Red',          value:50,   colors:['#ff7b6b','#a3241b'], text:'#fff'},
+    {key:'green', label:'Green',        value:100,  colors:['#7dffa3','#1b7a41'], text:'#fff'},
+    {key:'blue',  label:'Blue',         value:200,  colors:['#7cc4ff','#1552a0'], text:'#fff'},
+    {key:'yellow',label:'Yellow',       value:500,  colors:['#fff59d','#e6960a'], text:'#5d4037'},
+    {key:'queen', label:'Golden Queen', value:1000, colors:['#fff3b0','#c9960c'], text:'#5d3a00', isQueen:true},
+  ];
+  const COUNT_PER_TYPE = 10;
+
+  let activeCoins = [];
+  let striker = null;
+  let strikerActive = false;
+  let physicsActive = false;
+  let aiming = false;
+  let dragCurrent = {x:0,y:0};
+  let currentPlayer = 1;
+  let scores = {1:0,2:0};
+  let queensHeld = {1:0,2:0};
+  let firstHitDone = false;
+  let shotPocketed = [];
+  let strikerFouledThisShot = false;
+  let remaining = {};
+  let gameOver = false;
+
+  function buildLegend(){
+    const body = document.getElementById('legendBody');
+    body.innerHTML = '';
+    COIN_DEFS.forEach(def=>{
+      remaining[def.key] = COUNT_PER_TYPE;
+      const row = document.createElement('div');
+      row.className='legend-row';
+      row.innerHTML = `
+        <div class="legend-left">
+          <span class="coin-sw" style="background:radial-gradient(circle at 35% 30%, ${def.colors[0]}, ${def.colors[1]})"></span>
+          <span>${def.label}</span>
+        </div>
+        <span class="legend-val">${def.value}</span>
+        <span class="legend-remain" id="rem-${def.key}">x${COUNT_PER_TYPE}</span>`;
+      body.appendChild(row);
+    });
+  }
+
+  function updateLegendCounts(){
+    COIN_DEFS.forEach(def=>{
+      const el = document.getElementById('rem-'+def.key);
+      if(el) el.textContent = 'x'+remaining[def.key];
+    });
+  }
+
+  function ringPack(items, coinR, startRadius){
+    const placements = [];
+    let idx = 0, ringR = startRadius;
+    while(idx < items.length){
+      const circumference = 2*Math.PI*ringR;
+      let capacity = Math.max(1, Math.floor(circumference/(coinR*2.15)));
+      capacity = Math.min(capacity, items.length-idx);
+      for(let i=0;i<capacity;i++){
+        const angle = (i/capacity)*Math.PI*2 + ringR*0.013;
+        placements.push({angle, ringR, item:items[idx]});
+        idx++;
+      }
+      ringR += coinR*2.15;
+    }
+    return {placements, lastR:ringR};
+  }
+
+  function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i],arr[j]]=[arr[j],arr[i]];
+    }
+    return arr;
+  }
+
+  let coinIdSeq = 0;
+  function makeCoin(def){
+    return {
+      id: coinIdSeq++,
+      key: def.key, label: def.label, value: def.value,
+      colors: def.colors, text: def.text, isQueen: !!def.isQueen,
+      x:0, y:0, vx:0, vy:0, r: def.isQueen ? COIN_R+2 : COIN_R,
+      mass: (def.isQueen ? COIN_R+2 : COIN_R)**2 * 0.02,
+      alive:true
+    };
+  }
+
+  function setupCoins(){
+    activeCoins = [];
+    const queenItems = [];
+    for(let i=0;i<COUNT_PER_TYPE;i++) queenItems.push(makeCoin(COIN_DEFS.find(d=>d.isQueen)));
+    const colorItems = [];
+    COIN_DEFS.filter(d=>!d.isQueen).forEach(def=>{
+      for(let i=0;i<COUNT_PER_TYPE;i++) colorItems.push(makeCoin(def));
+    });
+    shuffle(colorItems);
+
+    const {placements:qp, lastR} = ringPack(queenItems, COIN_R+2, (COIN_R+2)*1.5);
+    const {placements:cp} = ringPack(colorItems, COIN_R, lastR);
+
+    [...qp, ...cp].forEach(p=>{
+      p.item.x = CENTER.x + p.ringR*Math.cos(p.angle);
+      p.item.y = CENTER.y + p.ringR*Math.sin(p.angle);
+      activeCoins.push(p.item);
+    });
+  }
+
+  function spawnStrikerAtBaseline(player){
+    const midX = (BASE_X_MIN+BASE_X_MAX)/2;
+    striker = {x: midX, y: BASE_Y[player], vx:0, vy:0, r: STRIKER_R, mass: STRIKER_R**2*0.02, alive:true};
+    strikerActive = true;
+  }
+
+  function respawnQueenOnBoard(){
+    const def = COIN_DEFS.find(d=>d.isQueen);
+    const c = makeCoin(def);
+    // place near center at a free-ish random offset
+    let placed=false, tries=0;
+    while(!placed && tries<40){
+      const ang = Math.random()*Math.PI*2;
+      const rad = Math.random()*40;
+      const x = CENTER.x + rad*Math.cos(ang);
+      const y = CENTER.y + rad*Math.sin(ang);
+      let ok=true;
+      for(const other of activeCoins){
+        if(Math.hypot(other.x-x, other.y-y) < other.r+c.r+2){ok=false;break;}
+      }
+      if(ok){ c.x=x; c.y=y; placed=true; }
+      tries++;
+    }
+    if(!placed){ c.x=CENTER.x; c.y=CENTER.y; }
+    activeCoins.push(c);
+    remaining.queen++;
+    updateLegendCounts();
+  }
+
+  // ---------- Rendering ----------
+  function drawBoard(){
+    // outer wood
+    const g = ctx.createLinearGradient(0,0,SIZE,SIZE);
+    g.addColorStop(0,'#7a4d28');
+    g.addColorStop(0.5,'#5a3a1e');
+    g.addColorStop(1,'#3a2412');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,SIZE,SIZE);
+
+    // inner play area
+    const pg = ctx.createLinearGradient(PLAY_LEFT,PLAY_TOP,PLAY_RIGHT,PLAY_BOTTOM);
+    pg.addColorStop(0,'#e8c98a');
+    pg.addColorStop(1,'#d8b06e');
+    ctx.fillStyle = pg;
+    ctx.fillRect(PLAY_LEFT,PLAY_TOP,PLAY_RIGHT-PLAY_LEFT,PLAY_BOTTOM-PLAY_TOP);
+
+    // decorative red border (inset)
+    ctx.strokeStyle = 'rgba(150,30,20,0.75)';
+    ctx.lineWidth = 3;
+    const inset = 26;
+    ctx.strokeRect(PLAY_LEFT+inset, PLAY_TOP+inset, (PLAY_RIGHT-PLAY_LEFT)-inset*2, (PLAY_BOTTOM-PLAY_TOP)-inset*2);
+
+    // corner triangle arrows (toward pockets)
+    ctx.fillStyle = 'rgba(150,30,20,0.55)';
+    const tri = 30;
+    POCKETS.forEach(p=>{
+      const dx = p.x>CENTER.x ? -1 : 1;
+      const dy = p.y>CENTER.y ? -1 : 1;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + dx*tri, p.y);
+      ctx.lineTo(p.x, p.y + dy*tri);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // center dashed circle
+    ctx.setLineDash([6,6]);
+    ctx.strokeStyle = 'rgba(120,40,20,0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(CENTER.x, CENTER.y, CIRCLE_R, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // small quarter circles (classic carrom marks)
+    const qr = 46;
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sy])=>{
+      ctx.beginPath();
+      ctx.arc(CENTER.x+sx*(CIRCLE_R+60), CENTER.y+sy*(CIRCLE_R+60), qr, 0, Math.PI*2);
+      ctx.strokeStyle='rgba(120,40,20,0.35)';
+      ctx.lineWidth=1.5;
+      ctx.stroke();
+    });
+
+    // baselines
+    [1,2].forEach(p=>{
+      ctx.strokeStyle='rgba(150,30,20,0.6)';
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(BASE_X_MIN, BASE_Y[p]);
+      ctx.lineTo(BASE_X_MAX, BASE_Y[p]);
+      ctx.stroke();
+    });
+
+    // pockets
+    POCKETS.forEach(p=>{
+      const rg = ctx.createRadialGradient(p.x,p.y,2,p.x,p.y,POCKET_R);
+      rg.addColorStop(0,'#000');
+      rg.addColorStop(1,'#1a0f06');
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,POCKET_R,0,Math.PI*2);
+      ctx.fillStyle = rg;
+      ctx.fill();
+      ctx.strokeStyle='rgba(212,175,55,0.5)';
+      ctx.lineWidth=2;
+      ctx.stroke();
+    });
+  }
+
+  function drawCoin(o){
+    ctx.save();
+    const grad = ctx.createRadialGradient(o.x-o.r*0.35,o.y-o.r*0.35,o.r*0.1,o.x,o.y,o.r);
+    grad.addColorStop(0,o.colors[0]);
+    grad.addColorStop(1,o.colors[1]);
+    ctx.beginPath();
+    ctx.arc(o.x,o.y,o.r,0,Math.PI*2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.stroke();
+    if(o.isQueen){
+      ctx.shadowColor='rgba(255,215,0,0.9)';
+      ctx.shadowBlur=6;
+      ctx.font = 'bold '+(o.r*1.15)+'px Georgia, serif';
+      ctx.fillStyle = o.text;
+      ctx.textAlign='center';
+      ctx.textBaseline='middle';
+      ctx.fillText('♛', o.x, o.y+1);
+    }
+    ctx.restore();
+  }
+
+  function drawStriker(){
+    if(!strikerActive || !striker) return;
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,255,255,0.65)';
+    ctx.shadowBlur = 16;
+    let grad;
+    if(ctx.createConicGradient){
+      grad = ctx.createConicGradient(0, striker.x, striker.y);
+      const colors = ['#ff5f6d','#ffc371','#fff67a','#5cff8f','#5cd3ff','#a06bff','#ff5f6d'];
+      colors.forEach((c,i)=>grad.addColorStop(i/(colors.length-1), c));
+    } else {
+      grad = ctx.createRadialGradient(striker.x,striker.y,1,striker.x,striker.y,striker.r);
+      grad.addColorStop(0,'#ffd371'); grad.addColorStop(1,'#ff5f6d');
+    }
+    ctx.beginPath();
+    ctx.arc(striker.x, striker.y, striker.r, 0, Math.PI*2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    const hl = ctx.createRadialGradient(
+      striker.x-striker.r*0.4, striker.y-striker.r*0.4, 1,
+      striker.x-striker.r*0.4, striker.y-striker.r*0.4, striker.r*0.8
+    );
+    hl.addColorStop(0,'rgba(255,255,255,0.85)');
+    hl.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.beginPath();
+    ctx.arc(striker.x, striker.y, striker.r, 0, Math.PI*2);
+    ctx.fillStyle = hl;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawAim(){
+    if(!aiming || !striker) return;
+    const dx = dragCurrent.x - striker.x;
+    const dy = dragCurrent.y - striker.y;
+    const len = Math.min(Math.hypot(dx,dy), MAX_DRAG);
+    const ang = Math.atan2(dy,dx);
+    const shootX = striker.x - Math.cos(ang)*len*1.6;
+    const shootY = striker.y - Math.sin(ang)*len*1.6;
+
+    ctx.save();
+    ctx.setLineDash([5,5]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(striker.x, striker.y);
+    ctx.lineTo(shootX, shootY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // power meter
+    const pct = len/MAX_DRAG;
+    ctx.fillStyle = `hsl(${120-120*pct}, 90%, 55%)`;
+    ctx.beginPath();
+    ctx.arc(shootX, shootY, 6, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function render(){
+    drawBoard();
+    activeCoins.forEach(drawCoin);
+    drawStriker();
+    drawAim();
+  }
+
+  // ---------- Physics ----------
+  function resolvePairCollision(a,b){
+    const dx=b.x-a.x, dy=b.y-a.y;
+    const dist=Math.hypot(dx,dy);
+    const minDist=a.r+b.r;
+    if(dist<minDist && dist>0.0001){
+      const nx=dx/dist, ny=dy/dist;
+      const overlap=minDist-dist;
+      const totalM=a.mass+b.mass;
+      a.x -= nx*overlap*(b.mass/totalM);
+      a.y -= ny*overlap*(b.mass/totalM);
+      b.x += nx*overlap*(a.mass/totalM);
+      b.y += ny*overlap*(a.mass/totalM);
+      const rvx=b.vx-a.vx, rvy=b.vy-a.vy;
+      const velAlongNormal = rvx*nx+rvy*ny;
+      if(velAlongNormal>0) return;
+      const restitution=0.88;
+      const jimp = -(1+restitution)*velAlongNormal/(1/a.mass+1/b.mass);
+      const ix=jimp*nx, iy=jimp*ny;
+      a.vx -= ix/a.mass; a.vy -= iy/a.mass;
+      b.vx += ix/b.mass; b.vy += iy/b.mass;
+    }
+  }
+
+  function sinkObject(o){
+    if(o===striker){
+      strikerFouledThisShot = true;
+      strikerActive = false;
+    } else {
+      o.alive = false;
+      shotPocketed.push(o);
+      remaining[o.key]--;
+      updateLegendCounts();
+    }
+  }
+
+  function handlePocketOrWall(o){
+    for(const p of POCKETS){
+      if(Math.hypot(o.x-p.x, o.y-p.y) < POCKET_R - o.r*0.1){
+        sinkObject(o);
+        return;
+      }
+    }
+    if(o.x-o.r<PLAY_LEFT){ o.x=PLAY_LEFT+o.r; o.vx=-o.vx*0.82; }
+    if(o.x+o.r>PLAY_RIGHT){ o.x=PLAY_RIGHT-o.r; o.vx=-o.vx*0.82; }
+    if(o.y-o.r<PLAY_TOP){ o.y=PLAY_TOP+o.r; o.vy=-o.vy*0.82; }
+    if(o.y+o.r>PLAY_BOTTOM){ o.y=PLAY_BOTTOM-o.r; o.vy=-o.vy*0.82; }
+  }
+
+  function loop(){
+    if(!physicsActive){ render(); return; }
+    let moving=false;
+    const objs = activeCoins.slice();
+    if(strikerActive) objs.push(striker);
+
+    objs.forEach(o=>{
+      o.x+=o.vx; o.y+=o.vy;
+      o.vx*=FRICTION; o.vy*=FRICTION;
+      if(Math.abs(o.vx)<0.045) o.vx=0;
+      if(Math.abs(o.vy)<0.045) o.vy=0;
+      if(o.vx!==0 || o.vy!==0) moving=true;
+    });
+
+    for(let i=0;i<objs.length;i++){
+      for(let j=i+1;j<objs.length;j++){
+        resolvePairCollision(objs[i], objs[j]);
+      }
+    }
+    objs.forEach(handlePocketOrWall);
+    activeCoins = activeCoins.filter(c=>c.alive);
+
+    render();
+
+    if(moving){
+      requestAnimationFrame(loop);
+    } else {
+      physicsActive = false;
+      resolveShot();
+    }
+  }
+
+  // ---------- Turn / Scoring Logic ----------
+  function showToast(title, sub, foul){
+    const layer = document.getElementById('toastLayer');
+    const el = document.createElement('div');
+    el.className = 'toast' + (foul ? ' foul' : '');
+    el.innerHTML = `<div class="t-title">${title}</div><div class="t-sub">${sub||''}</div>`;
+    layer.appendChild(el);
+    setTimeout(()=>{ el.remove(); }, 2100);
+  }
+
+  function updateScoreboard(){
+    document.getElementById('score1').textContent = scores[1];
+    document.getElementById('score2').textContent = scores[2];
+    document.getElementById('queen1').textContent = '👑 Queens held: '+queensHeld[1];
+    document.getElementById('queen2').textContent = '👑 Queens held: '+queensHeld[2];
+  }
+
+  function updateTurnUI(){
+    document.getElementById('card1').classList.toggle('active', currentPlayer===1);
+    document.getElementById('card2').classList.toggle('active', currentPlayer===2);
+    document.getElementById('turnLabel').textContent = `Player ${currentPlayer}'s Turn — Drag the striker to shoot`;
+  }
+
+  function resolveShot(){
+    let totalPoints = 0;
+    shotPocketed.forEach(c=>{
+      scores[currentPlayer] += c.value;
+      totalPoints += c.value;
+      if(c.isQueen) queensHeld[currentPlayer]++;
+    });
+    const count = shotPocketed.length;
+    let switchTurn = false;
+
+    if(strikerFouledThisShot){
+      showToast('❌ FOUL', 'Striker fell into the pocket', true);
+      if(queensHeld[currentPlayer] > 0){
+        queensHeld[currentPlayer]--;
+        scores[currentPlayer] -= 1000;
+        respawnQueenOnBoard();
+        setTimeout(()=>showToast('👑 Queen Returned', 'Foul penalty applied', true), 350);
+      }
+      switchTurn = true;
+    } else if(count === 0){
+      switchTurn = true;
+    } else {
+      if(!firstHitDone){
+        firstHitDone = true;
+        showToast('🏵️ RANKFUL EARN!', `Opening strike · +${totalPoints} pts`);
+      } else if(count > 1){
+        showToast('🔥 COMBO EARN!', `${count} coins pocketed · +${totalPoints} pts`);
+      } else {
+        showToast(`+${shotPocketed[0].value} pts`, shotPocketed[0].label+' pocketed');
+      }
+      switchTurn = false;
+    }
+
+    shotPocketed = [];
+    strikerFouledThisShot = false;
+    updateScoreboard();
+
+    if(activeCoins.length === 0){
+      endGame();
+      return;
+    }
+
+    if(switchTurn) currentPlayer = currentPlayer===1 ? 2 : 1;
+    spawnStrikerAtBaseline(currentPlayer);
+    updateTurnUI();
+    render();
+  }
+
+  function endGame(){
+    gameOver = true;
+    strikerActive = false;
+    let title, sub;
+    if(scores[1]===scores[2]){
+      title = "🤝 It's a Tie!";
+      sub = `Both players scored ${scores[1]} points.`;
+    } else {
+      const winner = scores[1]>scores[2] ? 1 : 2;
+      title = `🏆 Player ${winner} Wins!`;
+      sub = `Final score — Player 1: ${scores[1]} · Player 2: ${scores[2]}`;
+    }
+    document.getElementById('winnerTitle').textContent = title;
+    document.getElementById('winnerSub').textContent = sub;
+    document.getElementById('winnerOverlay').classList.add('show');
+  }
+
+  // ---------- Input ----------
+  function getPos(evt){
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = SIZE/rect.width, scaleY = SIZE/rect.height;
+    const cx = (evt.touches ? evt.touches[0].clientX : evt.clientX) - rect.left;
+    const cy = (evt.touches ? evt.touches[0].clientY : evt.clientY) - rect.top;
+    return {x: cx*scaleX, y: cy*scaleY};
+  }
+
+  function onDown(evt){
+    if(gameOver || physicsActive || !strikerActive) return;
+    const pos = getPos(evt);
+    const d = Math.hypot(pos.x-striker.x, pos.y-striker.y);
+    if(d < striker.r+45){
+      aiming = true;
+      dragCurrent = pos;
+      evt.preventDefault();
+    }
+  }
+  function onMove(evt){
+    if(!aiming) return;
+    dragCurrent = getPos(evt);
+    render();
+    evt.preventDefault();
+  }
+  function onUp(evt){
+    if(!aiming) return;
+    aiming = false;
+    const dx = dragCurrent.x - striker.x;
+    const dy = dragCurrent.y - striker.y;
+    const len = Math.hypot(dx,dy);
+    if(len > 8){
+      const clamped = Math.min(len, MAX_DRAG);
+      const ang = Math.atan2(dy,dx);
+      const power = clamped/MAX_DRAG;
+      striker.vx = -Math.cos(ang)*power*MAX_SPEED;
+      striker.vy = -Math.sin(ang)*power*MAX_SPEED;
+      physicsActive = true;
+      document.getElementById('turnLabel').textContent = `Player ${currentPlayer}'s Turn — Shot in motion...`;
+      requestAnimationFrame(loop);
+    } else {
+      render();
+    }
+  }
+
+  canvas.addEventListener('mousedown', onDown);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+  canvas.addEventListener('touchstart', onDown, {passive:false});
+  canvas.addEventListener('touchmove', onMove, {passive:false});
+  canvas.addEventListener('touchend', onUp);
+
+  const slider = document.getElementById('posSlider');
+  slider.addEventListener('input', ()=>{
+    if(physicsActive || !strikerActive || gameOver) return;
+    const t = slider.value/1000;
+    striker.x = BASE_X_MIN + t*(BASE_X_MAX-BASE_X_MIN);
+    render();
+  });
+
+  // ---------- Init ----------
+  window.newGame = function(){
+    scores = {1:0,2:0};
+    queensHeld = {1:0,2:0};
+    firstHitDone = false;
+    shotPocketed = [];
+    strikerFouledThisShot = false;
+    currentPlayer = 1;
+    gameOver = false;
+    physicsActive = false;
+    aiming = false;
+    document.getElementById('winnerOverlay').classList.remove('show');
+    buildLegend();
+    setupCoins();
+    spawnStrikerAtBaseline(1);
+    slider.value = 500;
+    updateScoreboard();
+    updateTurnUI();
+    render();
+  };
+
+  newGame();
+})();
+</script>
+</body>
+</html>
